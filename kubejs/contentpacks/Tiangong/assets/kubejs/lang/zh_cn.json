@@ -2,7 +2,7 @@
   "item.kubejs.chest_lens": "胸腔透镜",
   "item.kubejs.chest_projector": "胸腔投影器",
   "tiangong.recorded": "已记录 %s 的胸腔布局",
-  "tiangong.use": "右键空气打开构筑库，右键目标记录，潜行记录自己；副手投影",
+  "tiangong.use": "右键打开构筑库，点击按钮记录；副手投影",
   "tiangong.title": "胸腔构筑库",
   "tiangong.folder": "打开文件夹",
   "tiangong.refresh": "刷新",
@@ -22,5 +22,9 @@
   "tiangong.author": "作者：%s",
   "tiangong.need": "还缺：%s",
   "tiangong.badname": "请换一个文件名",
-  "tiangong.current": "当前记录"
+  "tiangong.current": "当前记录",
+  "tiangong.self": "记录自己",
+  "tiangong.target": "记录：%s",
+  "tiangong.expired": "请重新手持投影器靠近目标后右键",
+  "tiangong.confirm": "确认覆盖？"
 }
