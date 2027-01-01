@@ -52,33 +52,27 @@
                 try { raw = String(JsonIO.readString(file.toPath())) } catch (err) { throw 'invalid' }
                 p = global.tiangongParse(raw)
             }
-            let layout = global.tiangongLayout(p.layout), need = {}, inv = Client.player.getInventory()
-            let slots = [], deficits = [], count = 0, missing = 0, minX = 999, minY = 999, maxX = 0, maxY = 0
-            p.slots.forEach((key, i) => {
-                let pos = layout.getSlotDefinition(i), x = pos.getX(), y = pos.getY()
-                minX = Math.min(minX, x); minY = Math.min(minY, y)
-                maxX = Math.max(maxX, x); maxY = Math.max(maxY, y)
-                if (key) { count++; need[key] = (need[key] || 0) + 1 }
-                slots.push({x:x,y:y,key:key,item:key ? Item.of(key) : null})
+            let missing = {}, need = {}, slots = [], inv = Client.player.getInventory()
+            p.slots.forEach(key => {
+                if (!key) return
+                need[key] = (need[key] || 0) + 1
+                slots.push({key:key,item:Item.of(key)})
             })
             Object.keys(need).forEach(k => { need[k] -= v.own.getInt(k) })
             for (let i = 0; i < 36; i++) {
                 let item = inv.getItem(i)
                 if (need[item.id] > 0) need[item.id] -= item.getCount()
             }
-            let remaining = {}
-            Object.keys(need).forEach(k => {
-                if (need[k] <= 0) return
-                remaining[k] = need[k]
-                missing += need[k]
-                deficits.push(String(Item.of(k).getHoverName().getString()) + ' ×' + need[k])
-            })
+            Object.keys(need).forEach(k => { missing[k] = need[k] })
             slots.forEach(s => {
-                if (remaining[s.key] > 0) { s.lack = need[s.key]; remaining[s.key]-- }
+                if (need[s.key] > 0) { s.lack = missing[s.key]; need[s.key]-- }
             })
-            v.deficits = deficits
-            v.part = 0
-            v.preview = {slots:slots,x:minX,y:minY,w:maxX-minX+18,h:maxY-minY+18,count:count,missing:missing}
+            let id = p.layout + '_injection'
+            let injection = Item.exists(id) ? Item.of(id) : null
+            let key = 'tooltips.kubejs.hover.' + p.layout.slice(7) + '_type.0'
+            let type = p.layout.indexOf('kubejs:') === 0 ? String(Text.translate(key).getString()) : key
+            if (type === key) type = injection ? String(injection.getHoverName().getString()) : tr('no_injection')
+            v.preview = {slots:slots,injection:injection,type:type,page:0}
             v.plan = p
         } catch (err) { error(err) }
     }
@@ -136,7 +130,7 @@
         v = {screen:screen, edit:edit, slot:Client.player.getInventory().selected, own:e.data, target:String(e.data.getString('target')), labels:{}, buttons:[],index:0}
         refresh(null)
         v.hasRecord = !!v.plan
-        edit.setValue(v.plan ? v.plan.name : tr('current'))
+        edit.setValue(v.plan && v.plan.name !== tr('current') ? v.plan.name : '')
         Client.setScreen(screen)
     })
     global.tiangongEnd = screen => { if (v && screen === v.screen) v = null }
@@ -164,7 +158,7 @@
         v.scale = Math.min(1,(w-4)/258,(h-4)/154)
         v.x = Math.floor(w/2-161*v.scale); v.y = Math.floor(h/2-89*v.scale)
         let mx = (e.getMouseX()-v.x)/v.scale, my = (e.getMouseY()-v.y)/v.scale, tip = ''
-        let cyan = 0xffa4f4fb|0, dim = 0xffc1c7c8|0, amber = 0xffffcd84|0
+        let green = 0xffb5ea89|0, dim = 0xffcececa|0
         v.buttons = []
         function label(s,x,y,width,c) {
             let key = width + '/' + c + '/' + s
@@ -178,63 +172,63 @@
             if (hover) tip = s
             if (!action) g.fill(x,y,x+w,y+h,0x80343434|0)
             else if (hover || selected) {
-                g.fill(x,y,x+w,y+h,hover ? 0x475feaff|0 : 0x334ce6ff|0)
-                g.fill(x,y,x+1,y+h,selected ? amber : cyan)
+                g.fill(x,y,x+w,y+h,hover ? 0x597cbd49|0 : 0x595e9934|0)
+                g.fill(x,y,x+1,y+h,green)
             }
         }
         g.pose().pushPose()
         try {
             g.pose().translate(v.x,v.y,0); g.pose().scale(v.scale,v.scale,1)
             g.blit(panel,32,25,0,0,258,129,258,129)
-            label(tr('title'),58,33,63)
+            g.blit(panel,149,106,117,65,135,22,258,129)
             let pages = Math.ceil(v.files.length/6)
             label((v.page+1)+'/'+pages,120,33,27,dim)
             for (let i = v.page*6; i < Math.min(v.files.length,v.page*6+6); i++) {
-                let n = i, y = 47+i%6*12, name = i ? String(v.files[i].getName()).slice(0,-5) : tr('current')
+                let n = i, y = 47+i%6*12, name = i ? String(v.files[i].getName()).slice(0,-5) : tr('held')
                 button(41,y,77,12,name,() => select(n),i === v.index)
-                label(name,43,y+1,73,i === v.index ? cyan : -1)
+                label(name,43,y+1,73,i === v.index ? green : -1)
             }
             if (v.files.length === 1) label(tr('none'),42,75,75,dim)
             button(123,46,21,19,tr('folder'),() => $Util.getPlatform().openFile(directory()))
             button(123,68,21,19,tr('refresh'),() => refresh(null))
             button(122,90,11,14,'<',v.page ? () => select(--v.page*6) : null)
             button(134,90,11,14,'>',v.page+1 < pages ? () => select(++v.page*6) : null)
-            g.renderItem(Client.player.getMainHandItem(),125,109)
             let p = v.plan, r = v.preview
             if (p) {
-                label(p.name,149,33,96,cyan)
-                label(r.count+'/'+p.slots.length,246,33,37,dim)
-                let scale = Math.min(1,126/r.w,58/r.h), left = 216-r.w*scale/2, top = 78+Math.sin(Date.now()/900)-r.h*scale/2
-                g.pose().pushPose()
-                try {
-                    g.pose().translate(left,top,0); g.pose().scale(scale,scale,1)
-                    r.slots.forEach(s => {
-                        let x = s.x-r.x, y = s.y-r.y
-                        if (s.item) g.renderItem(s.item,x+1,y+1)
-                        if (s.lack) g.renderOutline(x,y,18,18,0xffff796a|0)
-                        if (s.item && Math.floor((mx-left)/scale-x) >= 0 && (mx-left)/scale-x < 18 && (my-top)/scale-y >= 0 && (my-top)/scale-y < 18) tip = String(s.item.getHoverName().getString()) + (s.lack ? '  '+tr('need',s.lack) : '')
-                    })
-                } finally { g.pose().popPose() }
-                label(p.author ? tr('author',p.author) : p.layout,149,115,75,dim)
-                button(225,113,58,14,r.missing ? v.deficits[v.part] : tr('missing',0),() => {
-                    if (r.missing) { v.message = ''; v.part = (v.part+1)%v.deficits.length }
+                if (r.injection) g.renderItem(r.injection,125,109)
+                if (mx >= 123 && mx < 144 && my >= 107 && my < 127) tip = r.type
+                if (p.author) label(tr('author',p.author),150,33,70,dim)
+                let total = Math.ceil(r.slots.length/24)
+                if (total > 1) {
+                    button(222,32,13,11,'<',r.page ? () => r.page-- : null)
+                    button(244,32,13,11,'>',r.page+1 < total ? () => r.page++ : null)
+                    label('<',222,33,13,green)
+                    label('>',244,33,13,green)
+                }
+                label(r.slots.length+'/'+p.slots.length,257,33,29,dim)
+                r.slots.slice(r.page*24,r.page*24+24).forEach((s,i) => {
+                    let x = 156+i%6*20, y = 47+Math.floor(i/6)*20
+                    let hover = mx >= x && mx < x+19 && my >= y && my < y+19
+                    g.fill(x,y,x+19,y+19,hover ? 0xff547a39|0 : 0xff51504f|0)
+                    g.renderItem(s.item,x+2,y+2)
+                    if (s.lack) g.fill(x+15,y+1,x+18,y+4,green)
+                    if (hover) tip = String(s.item.getHoverName().getString()) + (s.lack ? '  '+tr('need',s.lack) : '')
                 })
-                label(tr('missing',r.missing),226,115,56,r.missing ? amber : 0xfface9ae|0)
-            } else label(v.message,153,73,126,amber)
+            } else label(v.message,153,73,126,green)
             let target = v.target ? tr('target',v.target) : ''
             button(48,135,16,15,tr('self'),recordSelf,v.confirm === recordSelf)
             if (target) button(166,135,69,15,target,recordTarget,v.confirm === recordTarget)
             button(239,135,15,15,tr('load'),p && v.index ? load : null,v.confirm === load)
             button(262,135,15,15,tr('save'),v.hasRecord ? save : null)
-            if (v.edit.isFocused()) g.fill(73,149,161,150,cyan)
+            if (v.edit.isFocused()) g.fill(73,149,161,150,green)
             v.edit.render(g,mx,my,0)
-            if (target) label(target,166,138,69,cyan)
+            if (target) label(target,166,138,69,green)
             if (mx >= 70 && mx < 164 && my >= 135 && my < 151) tip = tr('name')
             let status = v.confirm ? tr('confirm')+'  '+(v.confirm === recordSelf ? tr('self') : v.confirm === recordTarget ? target : tr('load')) : tip || v.message || (p && p.description) || ''
             if (status) {
                 let width = Math.min(254,Client.font.width(status)+8)
                 g.fill(161-width/2,157,161+width/2,171,0xde16191a|0)
-                label(status,165-width/2,159,width-8,v.confirm || v.message && !tip ? amber : -1)
+                label(status,165-width/2,159,width-8,v.confirm || v.message && !tip ? green : -1)
             }
         } finally { g.pose().popPose() }
     }
