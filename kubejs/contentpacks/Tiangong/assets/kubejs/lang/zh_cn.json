@@ -29,5 +29,7 @@
   "tiangong.self": "记录自己",
   "tiangong.target": "记录：%s",
   "tiangong.expired": "请重新手持投影器靠近目标后右键",
+  "tiangong.delete": "删除构筑：%s",
+  "tiangong.confirm_delete": "再点垃圾桶确认删除：%s",
   "tiangong.confirm": "确认覆盖？"
 }

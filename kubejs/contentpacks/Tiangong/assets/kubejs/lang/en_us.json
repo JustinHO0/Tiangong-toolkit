@@ -29,5 +29,7 @@
   "tiangong.self": "Record self",
   "tiangong.target": "Record: %s",
   "tiangong.expired": "Move closer and reopen the projector",
+  "tiangong.delete": "Delete blueprint: %s",
+  "tiangong.confirm_delete": "Click trash again to delete: %s",
   "tiangong.confirm": "Overwrite?"
 }
