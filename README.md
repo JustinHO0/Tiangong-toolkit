@@ -1,4 +1,4 @@
-# 天工开胸 · Tiangong Toolkit 1.6.0
+# 天工开胸 · Tiangong Toolkit 1.6.1
 
 Ribcage 独立 KubeJS 扩展。用透镜观察胸腔，用投影器保存、分享布局，再按虚影手动装配。不依赖迈达斯之王，不附带整合包或额外 JAR。
 

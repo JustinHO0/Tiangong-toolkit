@@ -1,3 +1,6 @@
 {
-  "parent": "chestcavity:item/chest_opener"
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "tiangong:item/field_chest_opener"
+  }
 }
