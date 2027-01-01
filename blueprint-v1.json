@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "name": "四肺参照",
+  "layout": "kubejs:player_17",
+  "slots": [
+    "kubejs:lung",
+    "kubejs:lung",
+    "kubejs:lung",
+    "kubejs:heart",
+    "kubejs:lung",
+    "kubejs:rib",
+    null,
+    "kubejs:spleen",
+    "kubejs:spine",
+    "kubejs:stomach",
+    "kubejs:liver",
+    "kubejs:muscle",
+    "kubejs:intestine",
+    "kubejs:kidney",
+    "kubejs:kidney",
+    "kubejs:intestine",
+    "kubejs:muscle"
+  ],
+  "author": "Tiangong",
+  "description": "保留空槽顺序 · 布局示例"
+}

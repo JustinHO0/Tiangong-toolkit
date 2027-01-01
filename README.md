@@ -1,0 +1,21 @@
+# 天工开胸 · Tiangong Toolkit 1.3.0
+
+Ribcage 独立 KubeJS 扩展。用透镜观察胸腔，用投影器保存、分享布局，再按虚影手动装配。不依赖迈达斯之王，不附带整合包或额外 JAR。
+
+## 安装与更新
+
+先退出游戏。需要支持 KubeLoader 内容包的 Ribcage 开发版；联机时客户端和服务端安装同一版。若用过 1.0.0，先移走 `mods/tiangong-1.0.0.jar`。
+
+**macOS**：下载 [Tiangong-Update.command](https://raw.githubusercontent.com/JustinHO0/Tiangong-toolkit/main/Tiangong-Update.command)，替换旧脚本，放在实例根目录，与 `mods`、`kubejs` 并排。首次在该目录的终端执行 `chmod +x Tiangong-Update.command`，然后双击。需要 Git（可用 `xcode-select --install` 安装）。以后退出游戏再双击即可，无需填写地址。脚本从本仓库默认分支获取扩展，替换前将旧目录备份到 `.tiangong-update/backup.*/Tiangong`。要回退，请先移走现版，再把备份的 Tiangong 目录放回原位。
+
+**手动安装**：从 Code → Download ZIP 下载并解压。移走旧的 `kubejs/contentpacks/Tiangong`，只复制仓库中同名目录到实例的 `kubejs/contentpacks/`。不要覆盖整个 kubejs，也不要把 ZIP 放进 mods。
+
+确认 `kubejs/contentpacks/Tiangong/contentpack.json` 存在后重新启动游戏。更新不会替换 `tiangong/blueprints/` 中的个人构筑。
+
+## 使用
+
+- **胸腔透镜** `/give @s kubejs:chest_lens`：右键生物或其他玩家，潜行右键观察自己。黑白界面只读，悬停查看说明，Esc 退出。
+- **胸腔投影器** `/give @s kubejs:chest_projector`：主手右键目标记录，潜行右键记录自己。每个投影器保存一套，再记录会覆盖。放副手后用手术盒开胸，空位显示虚影，不匹配显示小图标，匹配后隐藏。
+- **构筑库**：主手持投影器右键空气。导出的是手中记录；分享收到的 JSON 放到客户端 `tiangong/blueprints/`，刷新、预览后载入。缺件数量按自己的胸腔和背包计算，不会生成或自动安装器官。
+
+供 Organ Book 等工具对接：[文件规范](BLUEPRINT.md) · [示例 JSON](blueprint-v1.json)。
