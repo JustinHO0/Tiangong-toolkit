@@ -2,7 +2,7 @@
 StartupEvents.registry('item', event => {
     event.create('kubejs:chest_lens').maxStackSize(1).texture('tiangong:item/chest_lens')
     event.create('kubejs:chest_projector').maxStackSize(1).texture('tiangong:item/chest_projector')
-    event.create('kubejs:meat_mooncake').texture('tiangong:item/meat_mooncake').food(food => food.hunger(19).saturation(1).meat())
+    event.create('kubejs:meat_mooncake').texture('tiangong:item/meat_mooncake').food(food => food.hunger(10).saturation(1).meat())
 })
 
 StartupEvents.postInit(() => {
