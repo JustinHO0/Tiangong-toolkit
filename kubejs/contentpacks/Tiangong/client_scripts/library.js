@@ -6,6 +6,8 @@
     const $Caption = Java.loadClass('com.lowdragmc.lowdraglib2.gui.texture.TextTexture')
     const $Edit = Java.loadClass('net.minecraft.client.gui.components.EditBox')
     const $Util = Java.loadClass('net.minecraft.Util')
+    const $Id = Java.loadClass('net.minecraft.resources.ResourceLocation')
+    const panel = new $Id('tiangong:textures/gui/library.png')
     let v = null
     function tr(k, a) {
         return String((a === undefined ? Text.translate('tiangong.' + k) : Text.translate('tiangong.' + k, String(a))).getString())
@@ -89,10 +91,9 @@
             let files = directory().listFiles()
             for (let i = 0; i < files.length; i++) if (/\.json$/i.test(String(files[i].getName()))) v.files.push(files[i])
             let sorted = v.files.slice(1).sort((a,b) => String(a.getName()).localeCompare(String(b.getName())))
-            v.plan = null
-        v.files = [null].concat(sorted)
+            v.files = [null].concat(sorted)
             if (target) for (let i = 1; i < v.files.length; i++) if (target.equals(v.files[i])) index = i
-            v.page = Math.floor(index / 7)
+            v.page = Math.floor(index / 6)
             select(index)
         } catch (err) { error(err) }
     }
@@ -111,8 +112,8 @@
     }
     function record() {
         let tool = Client.player.getMainHandItem()
-        if (tool.nbt && tool.nbt.contains('TiangongPlan') && !v.confirm) {
-            v.confirm = true
+        if (tool.nbt && tool.nbt.contains('TiangongPlan') && v.confirm !== record) {
+            v.confirm = record
             return
         }
         Client.player.sendData('tiangong_record', {slot:v.slot})
@@ -120,17 +121,19 @@
     }
     function load() {
         if (!v.plan || !v.index) return
+        if (v.hasRecord && v.confirm !== load) { v.confirm = load; return }
         Client.player.sendData('tiangong_load', {slot:v.slot,plan:JSON.stringify(v.plan)})
         Client.setScreen(null)
     }
     NetworkEvents.dataReceived('tiangong_library', e => {
         if (Client.screen || !Client.player) return
         let screen = new $Screen(new $Modular($UI.empty()), Text.of(tr('title')))
-        let edit = new $Edit(Client.font, 68, 169, 155, 12, Text.of(tr('name')))
+        let edit = new $Edit(Client.font, 75, 139, 84, 10, Text.of(tr('name')))
         edit.setMaxLength(48)
         edit.setBordered(false)
         v = {screen:screen, edit:edit, slot:Client.player.getInventory().selected, own:e.data, target:String(e.data.getString('target')), labels:{}, buttons:[],index:0}
         refresh(null)
+        v.hasRecord = !!v.plan
         edit.setValue(v.plan ? v.plan.name : tr('current'))
         Client.setScreen(screen)
     })
@@ -140,13 +143,11 @@
         try {
             if (name === 'MouseButtonPressed') {
                 let x = (e.getMouseX()-v.x)/v.scale, y = (e.getMouseY()-v.y)/v.scale
-                if (x < 7 || x >= 114 || y < 185 || y >= 201 || e.getButton() !== 0) v.confirm = false
-                v.edit.setFocused(x >= 68 && x < 223 && y >= 165 && y < 181)
+                let b = v.buttons.find(b => x >= b.x && x < b.x+b.w && y >= b.y && y < b.y+b.h)
+                if (!b || b.action !== v.confirm || e.getButton() !== 0) v.confirm = null
+                v.edit.setFocused(x >= 70 && x < 164 && y >= 135 && y < 151)
                 if (v.edit.isFocused()) v.edit.mouseClicked(x,y,e.getButton())
-                else if (e.getButton() === 0) {
-                    let b = v.buttons.find(b => x >= b.x && x < b.x+b.w && y >= b.y && y < b.y+16)
-                    if (b) b.action()
-                }
+                else if (b && e.getButton() === 0) b.action()
                 return true
             }
             if (!v.edit.isFocused()) return false
@@ -158,55 +159,50 @@
     }
     function draw(e) {
         let g = e.getGuiGraphics(), w = v.screen.width, h = v.screen.height
-        v.scale = Math.min(1,(w-4)/320,(h-4)/213)
-        v.x = Math.floor((w-320*v.scale)/2); v.y = Math.floor((h-213*v.scale)/2)
+        v.scale = Math.min(1,(w-4)/258,(h-4)/154)
+        v.x = Math.floor(w/2-161*v.scale); v.y = Math.floor(h/2-89*v.scale)
         let mx = (e.getMouseX()-v.x)/v.scale, my = (e.getMouseY()-v.y)/v.scale, tip = ''
+        let cyan = 0xffa4f4fb|0, dim = 0xffc1c7c8|0, amber = 0xffffcd84|0
         v.buttons = []
         function label(s,x,y,width,c) {
             let key = width + '/' + c + '/' + s
             if (!v.labels[key]) v.labels[key] = $Caption.raw(Client.font.plainSubstrByWidth(s,width)).setColor(c || -1).setWidth(width)
             v.labels[key].draw(g,mx,my,x,y,width,10,0)
+            if (mx >= x && mx < x+width && my >= y && my < y+10 && Client.font.width(s) > width) tip = s
         }
-        function button(x,y,w,s,action,selected) {
-            let hover = mx >= x && mx < x+w && my >= y && my < y+16
-            if (action) v.buttons.push({x:x,y:y,w:w,action:action})
-            if (selected || hover && action) {
-                g.fill(x+3,y+14,x+w-3,y+15,0xff71faff|0)
-                g.fill(x,y+5,x+2,y+11,0xff71faff|0)
-                g.fill(x+w-2,y+5,x+w,y+11,0xff71faff|0)
+        function button(x,y,w,h,s,action,selected) {
+            let hover = mx >= x && mx < x+w && my >= y && my < y+h
+            if (action) v.buttons.push({x:x,y:y,w:w,h:h,action:action})
+            if (hover) tip = s
+            if (!action) g.fill(x,y,x+w,y+h,0x80343434|0)
+            else if (hover || selected) {
+                g.fill(x,y,x+w,y+h,hover ? 0x475feaff|0 : 0x334ce6ff|0)
+                g.fill(x,y,x+1,y+h,selected ? amber : cyan)
             }
-            label(s,x+3,y+(hover && action ? 2 : 3),w-6,!action ? 0xff98adb9|0 : selected || hover ? -1 : 0xffbdfaff|0)
         }
-        let phase = Date.now()/900, lift = Math.sin(phase)*2
         g.pose().pushPose()
         try {
             g.pose().translate(v.x,v.y,0); g.pose().scale(v.scale,v.scale,1)
-            g.fill(9,21,311,22,0x9978efff|0)
-            g.fill(116,28,117,158,0x8078efff|0)
-            for (let i = 0; i < 96; i++) {
-                let a = i*3.14159265/48 + phase*0.24
-                let x = Math.round(216+83*Math.cos(a)), y = Math.round(89+lift+39*Math.sin(a))
-                let bright = i%32 < 4
-                g.fill(x,y,x+(bright ? 3 : 1),y+1,bright ? 0xffa2ffff|0 : 0x9073ecff|0)
+            g.blit(panel,32,25,0,0,258,129,258,129)
+            label(tr('title'),58,33,63)
+            let pages = Math.ceil(v.files.length/6)
+            label((v.page+1)+'/'+pages,120,33,27,dim)
+            for (let i = v.page*6; i < Math.min(v.files.length,v.page*6+6); i++) {
+                let n = i, y = 47+i%6*12, name = i ? String(v.files[i].getName()).slice(0,-5) : tr('current')
+                button(41,y,77,12,name,() => select(n),i === v.index)
+                label(name,43,y+1,73,i === v.index ? cyan : -1)
             }
-            label(tr('title'),7,6,107)
-            button(120,4,83,tr('folder'),() => $Util.getPlatform().openFile(directory()))
-            button(207,4,58,tr('refresh'),() => refresh(null))
-            button(269,4,44,'×',() => Client.setScreen(null))
-            for (let i = v.page*7; i < Math.min(v.files.length,v.page*7+7); i++) {
-                let n = i
-                button(7,25+i%7*17,107,i ? String(v.files[i].getName()).slice(0,-5) : tr('current'),() => select(n),i === v.index)
-            }
-            if (v.files.length === 1) label(tr('none'),7,58,107,0xffc3e9fa|0)
-            let pages = Math.ceil(v.files.length/7)
-            button(7,145,28,'<',v.page ? () => select(--v.page*7) : null)
-            button(86,145,28,'>',v.page+1 < pages ? () => select(++v.page*7) : null)
-            label((v.page+1)+' / '+pages,36,148,49)
+            if (v.files.length === 1) label(tr('none'),42,75,75,dim)
+            button(123,46,21,19,tr('folder'),() => $Util.getPlatform().openFile(directory()))
+            button(123,68,21,19,tr('refresh'),() => refresh(null))
+            button(122,90,11,14,'<',v.page ? () => select(--v.page*6) : null)
+            button(134,90,11,14,'>',v.page+1 < pages ? () => select(++v.page*6) : null)
+            g.renderItem(Client.player.getMainHandItem(),125,109)
             let p = v.plan, r = v.preview
             if (p) {
-                label(p.name + '   [' + r.count + '/' + p.slots.length + ']',120,26,193)
-                label(p.author ? tr('author', p.author) : p.layout,120,39,193,0xffc3e9fa|0)
-                let scale = Math.min(1,190/r.w,77/r.h), left = 216-r.w*scale/2, top = 89+lift-r.h*scale/2
+                label(p.name,149,33,96,cyan)
+                label(r.count+'/'+p.slots.length,246,33,37,dim)
+                let scale = Math.min(1,126/r.w,58/r.h), left = 216-r.w*scale/2, top = 78+Math.sin(Date.now()/900)-r.h*scale/2
                 g.pose().pushPose()
                 try {
                     g.pose().translate(left,top,0); g.pose().scale(scale,scale,1)
@@ -219,18 +215,26 @@
                         if (s.item && Math.floor((mx-left)/scale-x) >= 0 && (mx-left)/scale-x < 18 && (my-top)/scale-y >= 0 && (my-top)/scale-y < 18) tip = String(s.item.getHoverName().getString()) + (s.lack ? '  '+tr('need',s.lack) : '')
                     })
                 } finally { g.pose().popPose() }
-                label(p.description || (p.author ? p.layout : ''),120,132,193,0xffc3e9fa|0)
-                if (r.missing) {
-                    button(120,145,104,tr('missing',r.missing) + (v.deficits.length > 1 ? '  >' : ''),() => { v.message = ''; v.part = (v.part+1)%v.deficits.length })
-                    if (!tip && !v.message) tip = (v.part+1)+'/'+v.deficits.length+'    '+v.deficits[v.part]
-                } else label(tr('missing',0),120,148,104,0xff99dd99|0)
+                label(p.author ? tr('author',p.author) : p.layout,149,115,75,dim)
+                button(225,113,58,14,r.missing ? v.deficits[v.part] : tr('missing',0),() => {
+                    if (r.missing) { v.message = ''; v.part = (v.part+1)%v.deficits.length }
+                })
+                label(tr('missing',r.missing),226,115,56,r.missing ? amber : 0xfface9ae|0)
+            } else label(v.message,153,73,126,amber)
+            let target = v.target ? tr('target',v.target) : tr('self')
+            button(48,135,16,15,target,record,v.confirm === record)
+            button(239,135,15,15,tr('load'),p && v.index ? load : null,v.confirm === load)
+            button(262,135,15,15,tr('save'),v.hasRecord ? save : null)
+            if (v.edit.isFocused()) g.fill(73,149,161,150,cyan)
+            v.edit.render(g,mx,my,0)
+            label(v.confirm ? tr('confirm') : target,166,138,69,v.confirm ? amber : cyan)
+            if (mx >= 70 && mx < 164 && my >= 135 && my < 151) tip = tr('name')
+            let status = v.confirm ? tr('confirm')+'  '+(v.confirm === record ? target : tr('load')) : tip || v.message || (p && p.description) || ''
+            if (status) {
+                let width = Math.min(254,Client.font.width(status)+8)
+                g.fill(161-width/2,157,161+width/2,171,0xde16191a|0)
+                label(status,165-width/2,159,width-8,v.confirm || v.message && !tip ? amber : -1)
             }
-            button(228,145,85,tr('load'),p && v.index ? load : null,!!(p && v.index))
-            g.fill(68,180,223,181,v.edit.isFocused() ? -1 : 0xaa70f5ff|0)
-            label(tr('name'),6,168,60); v.edit.render(g,mx,my,0)
-            button(228,165,85,tr('save'),save)
-            button(7,185,107,v.confirm ? tr('confirm') : v.target ? tr('target',v.target) : tr('self'),record,true)
-            label(tip || v.message || 'tiangong/blueprints',120,188,193,0xffffdc98|0)
         } finally { g.pose().popPose() }
     }
     global.tiangongLibrary = e => {
