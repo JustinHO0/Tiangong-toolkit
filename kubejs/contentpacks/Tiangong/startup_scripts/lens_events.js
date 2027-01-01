@@ -4,6 +4,8 @@
     const $Living = Java.loadClass('net.minecraft.world.entity.LivingEntity')
     const $Player = Java.loadClass('net.minecraft.server.level.ServerPlayer')
     const $Tag = Java.loadClass('net.minecraft.nbt.CompoundTag')
+    const $WeakMap = Java.loadClass('java.util.WeakHashMap')
+    global.tiangongPending = new $WeakMap()
     function inspect(event, entity, air) {
         let tool = event.getItemStack()
         let record = tool.id === 'kubejs:chest_projector'
@@ -11,7 +13,10 @@
         if (record && String(event.getHand()) !== 'MAIN_HAND') return
         let player = event.getEntity()
         let target = player.isShiftKeyDown() ? player : entity ? event.getTarget() : null
-        if (!target && air && record) {
+        if (record) {
+            if (!entity && !air) return
+            target = entity ? event.getTarget() : player
+            if (!(target instanceof $Living)) return
             event.setCancellationResult($Result.SUCCESS)
             event.setCanceled(true)
             if (player instanceof $Player && player.containerMenu === player.inventoryMenu) {
@@ -23,6 +28,8 @@
                         if (!item.isEmpty()) message.putInt(item.id, message.getInt(item.id) + 1)
                     }
                 }
+                global.tiangongPending.put(player, {self:!entity, uuid:target.uuid, slot:player.getInventory().selected, tool:player.getMainHandItem()})
+                if (entity) message.putString('target', target.getName().getString())
                 player.sendData('tiangong_library', message)
             }
             return
@@ -41,13 +48,7 @@
         for (let i = 0; i < inv.getContainerSize(); i++) {
             let stack = inv.getItem(i)
             if (stack.isEmpty()) continue
-            if (record) data.putString('s' + i, String(stack.id))
-            else data.put('s' + i, stack.copy().save(new $Tag()))
-        }
-        if (record) {
-            tool.getOrCreateTag().put('TiangongPlan', data)
-            player.displayClientMessage(Text.translate('tiangong.recorded', data.getString('title')), true)
-            return
+            data.put('s' + i, stack.copy().save(new $Tag()))
         }
         player.sendData('tiangong_view', data)
     }

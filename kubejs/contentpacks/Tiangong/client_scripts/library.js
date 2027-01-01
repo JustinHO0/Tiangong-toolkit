@@ -109,6 +109,15 @@
         refresh(file)
         v.message = tr('saved', name)
     }
+    function record() {
+        let tool = Client.player.getMainHandItem()
+        if (tool.nbt && tool.nbt.contains('TiangongPlan') && !v.confirm) {
+            v.confirm = true
+            return
+        }
+        Client.player.sendData('tiangong_record', {slot:v.slot})
+        Client.setScreen(null)
+    }
     function load() {
         if (!v.plan || !v.index) return
         Client.player.sendData('tiangong_load', {slot:v.slot,plan:JSON.stringify(v.plan)})
@@ -117,9 +126,10 @@
     NetworkEvents.dataReceived('tiangong_library', e => {
         if (Client.screen || !Client.player) return
         let screen = new $Screen(new $Modular($UI.empty()), Text.of(tr('title')))
-        let edit = new $Edit(Client.font, 68, 165, 155, 16, Text.of(tr('name')))
+        let edit = new $Edit(Client.font, 68, 169, 155, 12, Text.of(tr('name')))
         edit.setMaxLength(48)
-        v = {screen:screen, edit:edit, slot:Client.player.getInventory().selected, own:e.data, labels:{}, buttons:[],index:0}
+        edit.setBordered(false)
+        v = {screen:screen, edit:edit, slot:Client.player.getInventory().selected, own:e.data, target:String(e.data.getString('target')), labels:{}, buttons:[],index:0}
         refresh(null)
         edit.setValue(v.plan ? v.plan.name : tr('current'))
         Client.setScreen(screen)
@@ -130,6 +140,7 @@
         try {
             if (name === 'MouseButtonPressed') {
                 let x = (e.getMouseX()-v.x)/v.scale, y = (e.getMouseY()-v.y)/v.scale
+                if (x < 7 || x >= 114 || y < 185 || y >= 201 || e.getButton() !== 0) v.confirm = false
                 v.edit.setFocused(x >= 68 && x < 223 && y >= 165 && y < 181)
                 if (v.edit.isFocused()) v.edit.mouseClicked(x,y,e.getButton())
                 else if (e.getButton() === 0) {
@@ -159,16 +170,25 @@
         function button(x,y,w,s,action,selected) {
             let hover = mx >= x && mx < x+w && my >= y && my < y+16
             if (action) v.buttons.push({x:x,y:y,w:w,action:action})
-            g.fill(x,y,x+w,y+16,(selected ? 0xff34794c : action ? 0xff505257 : 0xff313235)|0)
-            if (hover && action) g.renderOutline(x,y,w,16,-1)
-            label(s,x+3,y+3,w-6,action ? -1 : -8355712)
+            if (selected || hover && action) {
+                g.fill(x+3,y+14,x+w-3,y+15,0xff71faff|0)
+                g.fill(x,y+5,x+2,y+11,0xff71faff|0)
+                g.fill(x+w-2,y+5,x+w,y+11,0xff71faff|0)
+            }
+            label(s,x+3,y+(hover && action ? 2 : 3),w-6,!action ? 0xff98adb9|0 : selected || hover ? -1 : 0xffbdfaff|0)
         }
-        g.fill(0,0,w,h,0x99000000|0)
+        let phase = Date.now()/900, lift = Math.sin(phase)*2
         g.pose().pushPose()
         try {
             g.pose().translate(v.x,v.y,0); g.pose().scale(v.scale,v.scale,1)
-            g.fill(0,0,320,213,0xff242326|0); g.renderOutline(0,0,320,213,0xff817d77|0)
-            g.fill(116,24,117,161,0xff474446|0)
+            g.fill(9,21,311,22,0x9978efff|0)
+            g.fill(116,28,117,158,0x8078efff|0)
+            for (let i = 0; i < 96; i++) {
+                let a = i*3.14159265/48 + phase*0.24
+                let x = Math.round(216+83*Math.cos(a)), y = Math.round(89+lift+39*Math.sin(a))
+                let bright = i%32 < 4
+                g.fill(x,y,x+(bright ? 3 : 1),y+1,bright ? 0xffa2ffff|0 : 0x9073ecff|0)
+            }
             label(tr('title'),7,6,107)
             button(120,4,83,tr('folder'),() => $Util.getPlatform().openFile(directory()))
             button(207,4,58,tr('refresh'),() => refresh(null))
@@ -177,7 +197,7 @@
                 let n = i
                 button(7,25+i%7*17,107,i ? String(v.files[i].getName()).slice(0,-5) : tr('current'),() => select(n),i === v.index)
             }
-            if (v.files.length === 1) label(tr('none'),7,58,107,-4473925)
+            if (v.files.length === 1) label(tr('none'),7,58,107,0xffc3e9fa|0)
             let pages = Math.ceil(v.files.length/7)
             button(7,145,28,'<',v.page ? () => select(--v.page*7) : null)
             button(86,145,28,'>',v.page+1 < pages ? () => select(++v.page*7) : null)
@@ -185,29 +205,32 @@
             let p = v.plan, r = v.preview
             if (p) {
                 label(p.name + '   [' + r.count + '/' + p.slots.length + ']',120,26,193)
-                label(p.author ? tr('author', p.author) : p.layout,120,39,193,-4473925)
-                let scale = Math.min(1,190/r.w,77/r.h), left = 216-r.w*scale/2, top = 89-r.h*scale/2
+                label(p.author ? tr('author', p.author) : p.layout,120,39,193,0xffc3e9fa|0)
+                let scale = Math.min(1,190/r.w,77/r.h), left = 216-r.w*scale/2, top = 89+lift-r.h*scale/2
                 g.pose().pushPose()
                 try {
                     g.pose().translate(left,top,0); g.pose().scale(scale,scale,1)
                     r.slots.forEach(s => {
                         let x = s.x-r.x, y = s.y-r.y
-                        g.fill(x,y,x+17,y+17,0xff141517|0)
+                        g.fill(x,y,x+4,y+1,0x996fefff|0)
+                        g.fill(x+14,y+17,x+18,y+18,0x996fefff|0)
                         if (s.item) g.renderItem(s.item,x+1,y+1)
                         if (s.lack) g.renderOutline(x,y,18,18,0xffff796a|0)
                         if (s.item && Math.floor((mx-left)/scale-x) >= 0 && (mx-left)/scale-x < 18 && (my-top)/scale-y >= 0 && (my-top)/scale-y < 18) tip = String(s.item.getHoverName().getString()) + (s.lack ? '  '+tr('need',s.lack) : '')
                     })
                 } finally { g.pose().popPose() }
-                label(p.description || (p.author ? p.layout : ''),120,132,193,-4473925)
+                label(p.description || (p.author ? p.layout : ''),120,132,193,0xffc3e9fa|0)
                 if (r.missing) {
                     button(120,145,104,tr('missing',r.missing) + (v.deficits.length > 1 ? '  >' : ''),() => { v.message = ''; v.part = (v.part+1)%v.deficits.length })
                     if (!tip && !v.message) tip = (v.part+1)+'/'+v.deficits.length+'    '+v.deficits[v.part]
                 } else label(tr('missing',0),120,148,104,0xff99dd99|0)
             }
             button(228,145,85,tr('load'),p && v.index ? load : null,!!(p && v.index))
+            g.fill(68,180,223,181,v.edit.isFocused() ? -1 : 0xaa70f5ff|0)
             label(tr('name'),6,168,60); v.edit.render(g,mx,my,0)
             button(228,165,85,tr('save'),save)
-            label(tip || v.message || 'tiangong/blueprints',6,190,308,0xffffdc98|0)
+            button(7,185,107,v.confirm ? tr('confirm') : v.target ? tr('target',v.target) : tr('self'),record,true)
+            label(tip || v.message || 'tiangong/blueprints',120,188,193,0xffffdc98|0)
         } finally { g.pose().popPose() }
     }
     global.tiangongLibrary = e => {

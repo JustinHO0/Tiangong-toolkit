@@ -2,7 +2,7 @@
   "item.kubejs.chest_lens": "Chest Cavity Lens",
   "item.kubejs.chest_projector": "Chest Projector",
   "tiangong.recorded": "Chest layout recorded: %s",
-  "tiangong.use": "Use in air: library. Use on target: record. Sneak: self. Offhand: project.",
+  "tiangong.use": "Use to open, click to record. Offhand: project.",
   "tiangong.title": "Chest blueprints",
   "tiangong.folder": "Folder",
   "tiangong.refresh": "Refresh",
@@ -22,5 +22,9 @@
   "tiangong.author": "By %s",
   "tiangong.need": "Need: %s",
   "tiangong.badname": "Invalid file name",
-  "tiangong.current": "Current plan"
+  "tiangong.current": "Current plan",
+  "tiangong.self": "Record self",
+  "tiangong.target": "Record: %s",
+  "tiangong.expired": "Move closer and reopen the projector",
+  "tiangong.confirm": "Overwrite?"
 }
