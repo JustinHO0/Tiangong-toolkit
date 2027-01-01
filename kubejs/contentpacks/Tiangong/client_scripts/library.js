@@ -38,6 +38,7 @@
         v.message = tr(key)
     }
     function select(index) {
+        v.confirm = null
         v.index = index
         v.plan = null
         v.message = ''
@@ -77,6 +78,7 @@
         } catch (err) { error(err) }
     }
     function refresh(target) {
+        v.confirm = null
         v.plan = null
         v.files = [null]
         v.page = 0
@@ -90,6 +92,19 @@
             v.page = Math.floor(index / 6)
             select(index)
         } catch (err) { error(err) }
+    }
+    function removePlan() {
+        let file = v.files[v.index]
+        if (!file || !file.getParentFile().equals(directory()) || !file.getCanonicalFile().equals(file) || !file.isFile()) throw 'io'
+        if (v.confirm !== removePlan) {
+            v.modified = file.lastModified()
+            v.confirm = removePlan
+            return
+        }
+        v.confirm = null
+        let backup = file.toPath()['resolveSibling(java.lang.String)'](String(file.getName()) + '.' + Date.now() + '.deleted').toFile()
+        if (file.lastModified() !== v.modified || backup.exists() || !file.renameTo(backup)) throw 'io'
+        refresh(v.files[v.index+1] || v.files[v.index-1])
     }
     function save() {
         let p = recorded(), name = String(v.edit.getValue()).trim()
@@ -158,6 +173,7 @@
         v.scale = Math.min(1,(w-4)/258,(h-4)/154)
         v.x = Math.floor(w/2-161*v.scale); v.y = Math.floor(h/2-89*v.scale)
         let mx = (e.getMouseX()-v.x)/v.scale, my = (e.getMouseY()-v.y)/v.scale, tip = ''
+        let red = 0xffeb5856|0
         let green = 0xffb5ea89|0, dim = 0xffcececa|0
         v.buttons = []
         function label(s,x,y,width,c) {
@@ -185,8 +201,18 @@
             label((v.page+1)+'/'+pages,120,33,27,dim)
             for (let i = v.page*6; i < Math.min(v.files.length,v.page*6+6); i++) {
                 let n = i, y = 47+i%6*12, name = i ? String(v.files[i].getName()).slice(0,-5) : tr('held')
-                button(41,y,77,12,name,() => select(n),i === v.index)
-                label(name,43,y+1,73,i === v.index ? green : -1)
+                let removable = i > 0 && i === v.index
+                button(41,y,removable ? 65 : 77,12,name,() => select(n),i === v.index)
+                label(name,43,y+1,removable ? 61 : 73,i === v.index ? green : -1)
+                if (removable) {
+                    button(106,y,12,12,tr('delete',name),removePlan,false)
+                    let c = v.confirm === removePlan ? -1 : red
+                    g.fill(111,y+2,113,y+3,c)
+                    g.fill(108,y+3,116,y+4,c)
+                    g.fill(109,y+5,115,y+10,c)
+                    g.fill(110,y+5,111,y+9,0xff2d3132|0)
+                    g.fill(113,y+5,114,y+9,0xff2d3132|0)
+                }
             }
             if (v.files.length === 1) label(tr('none'),42,75,75,dim)
             button(123,46,21,19,tr('folder'),() => $Util.getPlatform().openFile(directory()))
@@ -211,7 +237,16 @@
                     let hover = mx >= x && mx < x+19 && my >= y && my < y+19
                     g.fill(x,y,x+19,y+19,hover ? 0xff547a39|0 : 0xff51504f|0)
                     g.renderItem(s.item,x+2,y+2)
-                    if (s.lack) g.fill(x+15,y+1,x+18,y+4,green)
+                    if (s.lack) {
+                        g.pose().pushPose()
+                        g.pose().translate(x,y,200)
+                        for (let j = 0; j < 4; j++) {
+                            let a = j % 2 ? 18 : 0, b = j < 2 ? 0 : 18
+                            g.fill(a ? 15 : 0,b,a ? 19 : 4,b+1,red)
+                            g.fill(a,b ? 15 : 1,a+1,b ? 18 : 4,red)
+                        }
+                        g.pose().popPose()
+                    }
                     if (hover) tip = String(s.item.getHoverName().getString()) + (s.lack ? '  '+tr('need',s.lack) : '')
                 })
             } else label(v.message,153,73,126,green)
@@ -224,11 +259,11 @@
             v.edit.render(g,mx,my,0)
             if (target) label(target,166,138,69,green)
             if (mx >= 70 && mx < 164 && my >= 135 && my < 151) tip = tr('name')
-            let status = v.confirm ? tr('confirm')+'  '+(v.confirm === recordSelf ? tr('self') : v.confirm === recordTarget ? target : tr('load')) : tip || v.message || (p && p.description) || ''
+            let status = v.confirm === removePlan ? tr('confirm_delete',String(v.files[v.index].getName())) : v.confirm ? tr('confirm')+'  '+(v.confirm === recordSelf ? tr('self') : v.confirm === recordTarget ? target : tr('load')) : tip || v.message || (p && p.description) || ''
             if (status) {
                 let width = Math.min(254,Client.font.width(status)+8)
                 g.fill(161-width/2,157,161+width/2,171,0xde16191a|0)
-                label(status,165-width/2,159,width-8,v.confirm || v.message && !tip ? green : -1)
+                label(status,165-width/2,159,width-8,v.confirm === removePlan ? red : v.confirm || v.message && !tip ? green : -1)
             }
         } finally { g.pose().popPose() }
     }
