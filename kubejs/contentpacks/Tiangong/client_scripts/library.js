@@ -14,8 +14,15 @@
     }
     function directory() {
         let root = Client.gameDirectory.getCanonicalFile().toPath()
-        let file = root['resolve(java.lang.String)']('tiangong/blueprints').toFile()
-        if (!file.getCanonicalFile().equals(file) || !file.isDirectory() && !file.mkdirs()) throw 'io'
+        let file = root['resolve(java.lang.String)']('tiangong/bd').toFile()
+        if (!file.getCanonicalFile().equals(file)) throw 'io'
+        if (!file.exists()) {
+            let old = root['resolve(java.lang.String)']('tiangong/blueprints').toFile()
+            if (old.isDirectory() && old.getCanonicalFile().equals(old)) {
+                if (!old.renameTo(file)) throw 'io'
+            } else if (!file.mkdirs()) throw 'io'
+        }
+        if (!file.isDirectory()) throw 'io'
         return file
     }
     function recorded() {
