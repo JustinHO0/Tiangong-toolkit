@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "food",
+  "pattern": ["TTT", "TTT", "TTT"],
+  "key": {
+    "T": [
+      { "item": "kubejs:unformed_tumor" },
+      { "item": "kubejs:tumor" }
+    ]
+  },
+  "result": { "item": "kubejs:meat_mooncake", "count": 1 }
+}
