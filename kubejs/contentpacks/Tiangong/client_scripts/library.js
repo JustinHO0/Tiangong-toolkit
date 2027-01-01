@@ -110,13 +110,15 @@
         refresh(file)
         v.message = tr('saved', name)
     }
-    function record() {
+    function recordSelf() { record(recordSelf) }
+    function recordTarget() { record(recordTarget) }
+    function record(action) {
         let tool = Client.player.getMainHandItem()
-        if (tool.nbt && tool.nbt.contains('TiangongPlan') && v.confirm !== record) {
-            v.confirm = record
+        if (tool.nbt && tool.nbt.contains('TiangongPlan') && v.confirm !== action) {
+            v.confirm = action
             return
         }
-        Client.player.sendData('tiangong_record', {slot:v.slot})
+        Client.player.sendData('tiangong_record', {slot:v.slot, self:action === recordSelf ? 1 : 0})
         Client.setScreen(null)
     }
     function load() {
@@ -208,8 +210,6 @@
                     g.pose().translate(left,top,0); g.pose().scale(scale,scale,1)
                     r.slots.forEach(s => {
                         let x = s.x-r.x, y = s.y-r.y
-                        g.fill(x,y,x+4,y+1,0x996fefff|0)
-                        g.fill(x+14,y+17,x+18,y+18,0x996fefff|0)
                         if (s.item) g.renderItem(s.item,x+1,y+1)
                         if (s.lack) g.renderOutline(x,y,18,18,0xffff796a|0)
                         if (s.item && Math.floor((mx-left)/scale-x) >= 0 && (mx-left)/scale-x < 18 && (my-top)/scale-y >= 0 && (my-top)/scale-y < 18) tip = String(s.item.getHoverName().getString()) + (s.lack ? '  '+tr('need',s.lack) : '')
@@ -221,15 +221,16 @@
                 })
                 label(tr('missing',r.missing),226,115,56,r.missing ? amber : 0xfface9ae|0)
             } else label(v.message,153,73,126,amber)
-            let target = v.target ? tr('target',v.target) : tr('self')
-            button(48,135,16,15,target,record,v.confirm === record)
+            let target = v.target ? tr('target',v.target) : ''
+            button(48,135,16,15,tr('self'),recordSelf,v.confirm === recordSelf)
+            if (target) button(166,135,69,15,target,recordTarget,v.confirm === recordTarget)
             button(239,135,15,15,tr('load'),p && v.index ? load : null,v.confirm === load)
             button(262,135,15,15,tr('save'),v.hasRecord ? save : null)
             if (v.edit.isFocused()) g.fill(73,149,161,150,cyan)
             v.edit.render(g,mx,my,0)
-            label(v.confirm ? tr('confirm') : target,166,138,69,v.confirm ? amber : cyan)
+            if (target) label(target,166,138,69,cyan)
             if (mx >= 70 && mx < 164 && my >= 135 && my < 151) tip = tr('name')
-            let status = v.confirm ? tr('confirm')+'  '+(v.confirm === record ? target : tr('load')) : tip || v.message || (p && p.description) || ''
+            let status = v.confirm ? tr('confirm')+'  '+(v.confirm === recordSelf ? tr('self') : v.confirm === recordTarget ? target : tr('load')) : tip || v.message || (p && p.description) || ''
             if (status) {
                 let width = Math.min(254,Client.font.width(status)+8)
                 g.fill(161-width/2,157,161+width/2,171,0xde16191a|0)

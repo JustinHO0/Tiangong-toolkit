@@ -2,10 +2,10 @@
 ;(function () {
     const $Tag = Java.loadClass('net.minecraft.nbt.CompoundTag')
     const $Living = Java.loadClass('net.minecraft.world.entity.LivingEntity')
-    function record(player, slot) {
+    function record(player, slot, self) {
         let request = global.tiangongPending.remove(player), tool = player.getMainHandItem()
         if (!request || request.slot !== slot || player.getInventory().selected !== slot || tool !== request.tool || tool.id !== 'kubejs:chest_projector' || !player.isAlive() || player.containerMenu !== player.inventoryMenu) return false
-        let target = request.self ? player : player.level.getEntity(request.uuid)
+        let target = self || request.self ? player : player.level.getEntity(request.uuid)
         if (!(target instanceof $Living) || !target.isAlive() || (target !== player && (player.distanceToSqr(target) > 36 || !player.hasLineOfSight(target)))) return false
         let cc = target.getChestCavityInstance()
         if (!cc) return false
@@ -23,7 +23,7 @@
         return true
     }
     NetworkEvents.dataReceived('tiangong_record', e => {
-        if (!record(e.player, e.data.getInt('slot'))) e.player.displayClientMessage(Text.translate('tiangong.expired'), true)
+        if (!record(e.player, e.data.getInt('slot'), e.data.getInt('self') === 1)) e.player.displayClientMessage(Text.translate('tiangong.expired'), true)
     })
     NetworkEvents.dataReceived('tiangong_load', e => {
         let player = e.player, tool = player.getMainHandItem()
